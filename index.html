@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GridSpan — Beam & Urban Daylight Sketchpad</title>
+  <style>
+    :root {
+      --bg: #f6f5f1;
+      --paper: #ffffff;
+      --ink: #1c1e21;
+      --muted: #5a626a;
+      --line: #d6d3cb;
+      --accent: #1d4ed8;
+      --warn: #b45309;
+      --fail: #b91c1c;
+      --ok: #15803d;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+    }
+    .tab-btn {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink);
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+    main {
+      max-width: 1180px;
+      margin: 20px auto;
+      padding: 0 20px 40px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 16px;
+    }
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 8px;
+    }
+    .field {
+      margin-bottom: 13px;
+    }
+    .field-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .field-head code {
+      font-family: var(--mono);
+      font-weight: 600;
+      color: var(--accent);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--ink);
+      cursor: pointer;
+    }
+    select {
+      width: 100%;
+      padding: 7px 8px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: #fff;
+      font-size: 13px;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: #fff;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .btn.secondary {
+      background: #fff;
+      color: var(--ink);
+      border-color: var(--line);
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 640px) {
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+    }
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 10px 12px;
+    }
+    .metric .label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .metric .val {
+      font-family: var(--mono);
+      font-size: 17px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .metric .sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .status-ok { color: var(--ok); }
+    .status-warn { color: var(--warn); }
+    .status-fail { color: var(--fail); }
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #fcfbf9;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+    }
+    .note {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      border-left: 3px solid var(--line);
+      padding-left: 10px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>GridSpan</h1>
+      <span>Simply-supported beam check &amp; urban street daylight sketchpad</span>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-beam" onclick="switchMode('beam')">1. Beam Span Check</button>
+      <button class="tab-btn" id="tab-daylight" onclick="switchMode('daylight')">2. Street Daylight &amp; Shadow</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- MODE 1: BEAM SPAN CHECK -->
+    <section id="view-beam" class="grid">
+      <div class="panel">
+        <h2>Beam Inputs</h2>
+        <div class="field">
+          <div class="field-head"><span>Material / Section</span></div>
+          <select id="b-mat" onchange="updateBeam()">
+            <option value="steel">Structural Steel Q355 (E = 206 GPa, fy = 355 MPa)</option>
+            <option value="concrete">Reinforced Concrete C35 (E = 31.5 GPa, f_allow = 16.7 MPa)</option>
+            <option value="timber">Glulam Timber GL28h (E = 12.6 GPa, fm = 28 MPa)</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Span Length L</span><code id="v-L">6.0 m</code></div>
+          <input id="b-L" type="range" min="2" max="18" step="0.5" value="6" oninput="updateBeam()" />
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Uniform Load q (dead + live)</span><code id="v-q">18 kN/m</code></div>
+          <input id="b-q" type="range" min="0" max="60" step="1" value="18" oninput="updateBeam()" />
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Point Load P</span><code id="v-P">25 kN</code></div>
+          <input id="b-P" type="range" min="0" max="120" step="5" value="25" oninput="updateBeam()" />
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Point Load Position a/L</span><code id="v-a">0.50 L</code></div>
+          <input id="b-a" type="range" min="0.1" max="0.9" step="0.05" value="0.5" oninput="updateBeam()" />
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Section Depth h</span><code id="v-h">400 mm</code></div>
+          <input id="b-h" type="range" min="150" max="900" step="25" value="400" oninput="updateBeam()" />
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Effective Width b</span><code id="v-b">220 mm</code></div>
+          <input id="b-b" type="range" min="100" max="500" step="20" value="220" oninput="updateBeam()" />
+        </div>
+        <div class="actions">
+          <button class="btn" onclick="exportCalcSheet('beam')">Export CSV Note</button>
+          <button class="btn secondary" onclick="resetBeam()">Reset Defaults</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Internal Forces &amp; Serviceability</h2>
+        <div class="metrics">
+          <div class="metric">
+            <div class="label">Max Moment M_max</div>
+            <div class="val" id="m-M">--</div>
+            <div class="sub" id="m-Mx">at x = --</div>
+          </div>
+          <div class="metric">
+            <div class="label">Max Shear V_max</div>
+            <div class="val" id="m-V">--</div>
+            <div class="sub">support reaction</div>
+          </div>
+          <div class="metric">
+            <div class="label">Max Deflection</div>
+            <div class="val" id="m-d">--</div>
+            <div class="sub" id="m-dl">limit L/250</div>
+          </div>
+          <div class="metric">
+            <div class="label">Bending Check</div>
+            <div class="val" id="m-check">--</div>
+            <div class="sub" id="m-sigma">-- MPa</div>
+          </div>
+        </div>
+        <canvas id="beamCanvas" width="800" height="430"></canvas>
+        <div class="note">
+          Linear-elastic Euler-Bernoulli beam model (simply supported, rectangular equivalent section I = b*h^3/12). Useful for early schematic sizing before running finite-element checks.
+        </div>
+      </div>
+    </section>
+
+    <!-- MODE 2: URBAN STREET DAYLIGHT & SHADOW -->
+    <section id="view-daylight" class="grid hidden">
+      <div class="panel">
+        <h2>Urban Block Geometry</h2>
+        <div class="field">
+          <div class="field-head"><span>South Building Height H</span><code id="v-H">24 m</code></div>
+          <input id="d-H" type="range" min="6" max="80" step="2" value="24" oninput="updateDaylight()" />
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Street / Courtyard Width W</span><code id="v-W">28 m</code></div>
+          <input id="d-W" type="range" min="8" max="80" step="2" value="28" oninput="updateDaylight()" />
+        </div>
+        <div class="field">
+          <div class="field-head"><span>City Latitude</span><code id="v-lat">36.7° N</code></div>
+          <input id="d-lat" type="range" min="15" max="55" step="0.5" value="36.7" oninput="updateDaylight()" />
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Season</span></div>
+          <select id="d-season" onchange="updateDaylight()">
+            <option value="-23.44">Winter Solstice (Dec 21, worst case)</option>
+            <option value="0">Equinox (Mar 21 / Sep 23)</option>
+            <option value="23.44">Summer Solstice (Jun 21)</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-head"><span>Ground-Floor Window Sill</span><code id="v-sill">1.2 m</code></div>
+          <input id="d-sill" type="range" min="0" max="4" step="0.3" value="1.2" oninput="updateDaylight()" />
+        </div>
+        <div class="actions">
+          <button class="btn" onclick="exportCalcSheet('daylight')">Export CSV Note</button>
+          <button class="btn secondary" onclick="resetDaylight()">Reset Defaults</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Solar Envelope &amp; Shadow Cross-Section</h2>
+        <div class="metrics">
+          <div class="metric">
+            <div class="label">Noon Solar Altitude</div>
+            <div class="val" id="d-alt">--</div>
+            <div class="sub">at solar noon</div>
+          </div>
+          <div class="metric">
+            <div class="label">Shadow Length</div>
+            <div class="val" id="d-sh">--</div>
+            <div class="sub" id="d-ratio">H/W = --</div>
+          </div>
+          <div class="metric">
+            <div class="label">Clearance at North Facade</div>
+            <div class="val" id="d-clr">--</div>
+            <div class="sub">sunlit height</div>
+          </div>
+          <div class="metric">
+            <div class="label">Daylight Verdict</div>
+            <div class="val" id="d-verdict">--</div>
+            <div class="sub" id="d-sill-note">vs window sill</div>
+          </div>
+        </div>
+        <canvas id="daylightCanvas" width="800" height="430"></canvas>
+        <div class="note">
+          Computes noon solar altitude alpha = 90° - |latitude - declination| and casts the south block shadow across the street canyon onto the north facade.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const MATS = {
+      steel:    { name: 'Steel Q355',   E: 206e9, allow: 215 },
+      concrete: { name: 'Concrete C35', E: 31.5e9, allow: 16.7 },
+      timber:   { name: 'Glulam GL28h', E: 12.6e9, allow: 18.0 }
+    };
+
+    let lastBeam = {};
+    let lastDaylight = {};
+
+    function switchMode(mode) {
+      document.getElementById('view-beam').classList.toggle('hidden', mode !== 'beam');
+      document.getElementById('view-daylight').classList.toggle('hidden', mode !== 'daylight');
+      document.getElementById('tab-beam').classList.toggle('active', mode === 'beam');
+      document.getElementById('tab-daylight').classList.toggle('active', mode === 'daylight');
+      if (mode === 'beam') updateBeam(); else updateDaylight();
+    }
+
+    function updateBeam() {
+      const matKey = document.getElementById('b-mat').value;
+      const mat = MATS[matKey];
+      const L = parseFloat(document.getElementById('b-L').value);
+      const q = parseFloat(document.getElementById('b-q').value); // kN/m
+      const P = parseFloat(document.getElementById('b-P').value); // kN
+      const aRatio = parseFloat(document.getElementById('b-a').value);
+      const h_mm = parseFloat(document.getElementById('b-h').value);
+      const b_mm = parseFloat(document.getElementById('b-b').value);
+
+      document.getElementById('v-L').textContent = L.toFixed(1) + ' m';
+      document.getElementById('v-q').textContent = q.toFixed(0) + ' kN/m';
+      document.getElementById('v-P').textContent = P.toFixed(0) + ' kN';
+      document.getElementById('v-a').textContent = aRatio.toFixed(2) + ' L';
+      document.getElementById('v-h').textContent = h_mm.toFixed(0) + ' mm';
+      document.getElementById('v-b').textContent = b_mm.toFixed(0) + ' mm';
+
+      const a = aRatio * L;
+      const bSpan = L - a;
+      const RA = q * L / 2 + P * bSpan / L;
+      const RB = q * L / 2 + P * a / L;
+
+      const b_m = b_mm / 1000;
+      const h_m = h_mm / 1000;
+      const I = (b_m * Math.pow(h_m, 3)) / 12; // m^4
+      const W_sec = (b_m * Math.pow(h_m, 2)) / 6; // m^3
+
+      const N = 160;
+      const xs = [], Ms = [], Vs = [], ds = [];
+      let maxM = 0, maxMx = 0, maxV = Math.max(Math.abs(RA), Math.abs(RB)), maxD = 0;
+
+      for (let i = 0; i <= N; i++) {
+        const x = (L * i) / N;
+        const V = RA - q * x - (x >= a ? P : 0);
+        const M = RA * x - 0.5 * q * x * x - (x >= a ? P * (x - a) : 0);
+
+        // Deflection (m) from uniform load q (N/m) + point load P (N)
+        const qN = q * 1000;
+        const PN = P * 1000;
+        const dq = (qN * x / (24 * mat.E * I)) * (Math.pow(L, 3) - 2 * L * x * x + Math.pow(x, 3));
+        let dp = 0;
+        if (x <= a) {
+          dp = (PN * bSpan * x / (6 * mat.E * I * L)) * (L * L - bSpan * bSpan - x * x);
+        } else {
+          const xr = L - x;
+          dp = (PN * a * xr / (6 * mat.E * I * L)) * (L * L - a * a - xr * xr);
+        }
+        const d_mm = (dq + dp) * 1000;
+        xs.push(x); Ms.push(M); Vs.push(V); ds.push(d_mm);
+        if (M > maxM) { maxM = M; maxMx = x; }
+        if (d_mm > maxD) { maxD = d_mm; }
+      }
+
+      const sigma_MPa = (maxM * 1000) / (W_sec * 1e6); // MPa
+      const util = sigma_MPa / mat.allow;
+      const limitD = (L * 1000) / 250;
+
+      document.getElementById('m-M').textContent = maxM.toFixed(1) + ' kN·m';
+      document.getElementById('m-Mx').textContent = 'at x = ' + maxMx.toFixed(2) + ' m';
+      document.getElementById('m-V').textContent = maxV.toFixed(1) + ' kN';
+      const dEl = document.getElementById('m-d');
+      dEl.textContent = maxD.toFixed(1) + ' mm';
+      dEl.className = 'val ' + (maxD <= limitD ? 'status-ok' : 'status-fail');
+      document.getElementById('m-dl').textContent = 'limit L/250 = ' + limitD.toFixed(1) + ' mm';
+
+      const cEl = document.getElementById('m-check');
+      if (util <= 0.85 && maxD <= limitD) {
+        cEl.textContent = 'PASS (' + (util * 100).toFixed(0) + '%)';
+        cEl.className = 'val status-ok';
+      } else if (util <= 1.0 && maxD <= limitD) {
+        cEl.textContent = 'TIGHT (' + (util * 100).toFixed(0) + '%)';
+        cEl.className = 'val status-warn';
+      } else {
+        cEl.textContent = 'OVER (' + (util * 100).toFixed(0) + '%)';
+        cEl.className = 'val status-fail';
+      }
+      document.getElementById('m-sigma').textContent = sigma_MPa.toFixed(1) + ' / ' + mat.allow + ' MPa';
+
+      lastBeam = { mat: mat.name, L, q, P, a, h_mm, b_mm, maxM, maxMx, maxV, maxD, limitD, sigma_MPa, allow: mat.allow };
+      drawBeam(L, q, P, a, xs, Ms, ds, maxM, maxD);
+    }
+
+    function drawBeam(L, q, P, a, xs, Ms, ds, maxM, maxD) {
+      const c = document.getElementById('beamCanvas');
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      // Subtle engineering grid
+      ctx.strokeStyle = '#efede7';
+      ctx.lineWidth = 1;
+      for (let gx = 40; gx < c.width; gx += 40) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, c.height); ctx.stroke();
+      }
+      for (let gy = 40; gy < c.height; gy += 40) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(c.width, gy); ctx.stroke();
+      }
+
+      const x0 = 70, x1 = 730, spanPx = x1 - x0;
+      const toX = x => x0 + (x / L) * spanPx;
+
+      // 1. Beam elevation (y = 95)
+      const by = 95;
+      if (q > 0) {
+        ctx.strokeStyle = '#2563eb';
+        ctx.fillStyle = '#2563eb';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(x0, by - 36); ctx.lineTo(x1, by - 36); ctx.stroke();
+        for (let i = 0; i <= 12; i++) {
+          const ax = x0 + (spanPx * i) / 12;
+          ctx.beginPath(); ctx.moveTo(ax, by - 36); ctx.lineTo(ax, by - 8); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(ax - 3, by - 14); ctx.lineTo(ax, by - 8); ctx.lineTo(ax + 3, by - 14); ctx.stroke();
+        }
+        ctx.font = '12px monospace';
+        ctx.fillText('q = ' + q + ' kN/m', x0 + 6, by - 42);
+      }
+
+      if (P > 0) {
+        const px = toX(a);
+        ctx.strokeStyle = '#b91c1c';
+        ctx.fillStyle = '#b91c1c';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(px, by - 66); ctx.lineTo(px, by - 7); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(px - 5, by - 16); ctx.lineTo(px, by - 7); ctx.lineTo(px + 5, by - 16); ctx.stroke();
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText('P = ' + P + ' kN', px + 8, by - 54);
+      }
+
+      // Beam bar
+      ctx.fillStyle = '#1c1e21';
+      ctx.fillRect(x0, by - 5, spanPx, 10);
+
+      // Pin & roller supports
+      ctx.strokeStyle = '#1c1e21';
+      ctx.lineWidth = 1.6;
+      [x0, x1].forEach((sx, idx) => {
+        ctx.beginPath();
+        ctx.moveTo(sx, by + 5);
+        ctx.lineTo(sx - 10, by + 22);
+        ctx.lineTo(sx + 10, by + 22);
+        ctx.closePath();
+        ctx.stroke();
+        if (idx === 1) {
+          ctx.beginPath(); ctx.moveTo(sx - 12, by + 27); ctx.lineTo(sx + 12, by + 27); ctx.stroke();
+        }
+      });
+
+      // 2. Bending Moment Diagram (y = 175..285)
+      const my0 = 175, mScale = maxM > 0 ? 90 / maxM : 0;
+      ctx.strokeStyle = '#6b7280';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x0, my0); ctx.lineTo(x1, my0); ctx.stroke();
+      ctx.fillStyle = '#1c1e21';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('Bending Moment M(x) [kN·m]', x0, my0 - 8);
+
+      ctx.beginPath();
+      ctx.moveTo(x0, my0);
+      for (let i = 0; i < xs.length; i++) {
+        ctx.lineTo(toX(xs[i]), my0 + Ms[i] * mScale);
+      }
+      ctx.lineTo(x1, my0);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(29, 78, 216, 0.14)';
+      ctx.fill();
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 3. Deflected Shape (y = 330..405)
+      const dy0 = 330, dScale = maxD > 0 ? 62 / maxD : 0;
+      ctx.strokeStyle = '#9ca3af';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x0, dy0); ctx.lineTo(x1, dy0); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#1c1e21';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('Exaggerated Deflection Curve δ(x) [mm]', x0, dy0 - 8);
+
+      ctx.beginPath();
+      for (let i = 0; i < xs.length; i++) {
+        const px = toX(xs[i]), py = dy0 + ds[i] * dScale;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+    }
+
+    function updateDaylight() {
+      const H = parseFloat(document.getElementById('d-H').value);
+      const W = parseFloat(document.getElementById('d-W').value);
+      const lat = parseFloat(document.getElementById('d-lat').value);
+      const decl = parseFloat(document.getElementById('d-season').value);
+      const sill = parseFloat(document.getElementById('d-sill').value);
+
+      document.getElementById('v-H').textContent = H.toFixed(0) + ' m';
+      document.getElementById('v-W').textContent = W.toFixed(0) + ' m';
+      document.getElementById('v-lat').textContent = lat.toFixed(1) + '° N';
+      document.getElementById('v-sill').textContent = sill.toFixed(1) + ' m';
+
+      const altDeg = Math.max(2, Math.min(89, 90 - Math.abs(lat - decl)));
+      const altRad = (altDeg * Math.PI) / 180;
+      const shadowLen = H / Math.tan(altRad);
+      const shadowOnNorth = Math.max(0, H - W * Math.tan(altRad));
+      const ratio = H / W;
+
+      document.getElementById('d-alt').textContent = altDeg.toFixed(1) + '°';
+      document.getElementById('d-sh').textContent = shadowLen.toFixed(1) + ' m';
+      document.getElementById('d-ratio').textContent = 'H/W = ' + ratio.toFixed(2);
+      document.getElementById('d-clr').textContent = shadowOnNorth <= 0.01 ? 'Full facade lit' : ('Shaded up to ' + shadowOnNorth.toFixed(1) + ' m');
+
+      const vEl = document.getElementById('d-verdict');
+      if (shadowOnNorth <= sill) {
+        vEl.textContent = 'PASS';
+        vEl.className = 'val status-ok';
+        document.getElementById('d-sill-note').textContent = 'sun reaches ground sill';
+      } else if (shadowOnNorth <= sill + 3.0) {
+        vEl.textContent = 'MARGINAL';
+        vEl.className = 'val status-warn';
+        document.getElementById('d-sill-note').textContent = '1st floor partially shaded';
+      } else {
+        vEl.textContent = 'SHADED';
+        vEl.className = 'val status-fail';
+        document.getElementById('d-sill-note').textContent = 'widen street or step back';
+      }
+
+      lastDaylight = { H, W, lat, decl, sill, altDeg, shadowLen, shadowOnNorth, ratio };
+      drawDaylight(H, W, sill, altRad, shadowOnNorth);
+    }
+
+    function drawDaylight(H, W, sill, altRad, shadowOnNorth) {
+      const c = document.getElementById('daylightCanvas');
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      const groundY = 365;
+      const maxDim = Math.max(H * 1.25, W + 34, 40);
+      const scale = Math.min(260 / Math.max(H, 16), 460 / Math.max(W + 24, 30));
+
+      const southW = 90;
+      const northW = 90;
+      const southX = 110;
+      const northX = southX + southW + W * scale;
+      const southTop = groundY - H * scale;
+      const northH = Math.max(H, 24) * scale;
+      const northTop = groundY - northH;
+
+      // Ground
+      ctx.strokeStyle = '#1c1e21';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(40, groundY); ctx.lineTo(760, groundY); ctx.stroke();
+
+      // South Building
+      ctx.fillStyle = '#e5e3dc';
+      ctx.fillRect(southX, southTop, southW, H * scale);
+      ctx.strokeStyle = '#1c1e21';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(southX, southTop, southW, H * scale);
+
+      // North Building
+      ctx.fillStyle = '#f3f2ee';
+      ctx.fillRect(northX, northTop, northW, northH);
+      ctx.strokeRect(northX, northTop, northW, northH);
+
+      // Shadow polygon
+      const shadowEndX = southX + southW + (H / Math.tan(altRad)) * scale;
+      ctx.fillStyle = 'rgba(28, 30, 33, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(southX + southW, southTop);
+      if (shadowEndX <= northX) {
+        ctx.lineTo(shadowEndX, groundY);
+        ctx.lineTo(southX + southW, groundY);
+      } else {
+        const hitY = groundY - shadowOnNorth * scale;
+        ctx.lineTo(northX, hitY);
+        ctx.lineTo(northX, groundY);
+        ctx.lineTo(southX + southW, groundY);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      // Sun ray line
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      const rayStartX = southX + southW - 85 * Math.cos(altRad);
+      const rayStartY = southTop - 85 * Math.sin(altRad);
+      ctx.beginPath();
+      ctx.moveTo(rayStartX, rayStartY);
+      ctx.lineTo(Math.min(shadowEndX, northX), shadowEndX <= northX ? groundY : (groundY - shadowOnNorth * scale));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Ground-floor window sill marker on north facade
+      const sillY = groundY - sill * scale;
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(northX - 8, sillY); ctx.lineTo(northX + 12, sillY); ctx.stroke();
+
+      // Labels
+      ctx.fillStyle = '#1c1e21';
+      ctx.font = '12px monospace';
+      ctx.fillText('South Block (H=' + H + 'm)', southX, southTop - 8);
+      ctx.fillText('North Facade', northX, northTop - 8);
+      ctx.fillText('Street W = ' + W + 'm', southX + southW + Math.max(8, (W * scale) / 2 - 42), groundY + 20);
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillText('Sill (' + sill.toFixed(1) + 'm)', northX + 16, sillY + 4);
+    }
+
+    function exportCalcSheet(kind) {
+      const rows = kind === 'beam'
+        ? [
+            ['Parameter', 'Value'],
+            ['Material', lastBeam.mat],
+            ['Span L (m)', lastBeam.L],
+            ['Uniform Load q (kN/m)', lastBeam.q],
+            ['Point Load P (kN)', lastBeam.P],
+            ['Section b x h (mm)', lastBeam.b_mm + ' x ' + lastBeam.h_mm],
+            ['Max Bending Moment (kN*m)', lastBeam.maxM.toFixed(2)],
+            ['Max Shear (kN)', lastBeam.maxV.toFixed(2)],
+            ['Max Deflection (mm)', lastBeam.maxD.toFixed(2)],
+            ['Deflection Limit L/250 (mm)', lastBeam.limitD.toFixed(2)],
+            ['Bending Stress (MPa)', lastBeam.sigma_MPa.toFixed(2)],
+            ['Allowable Stress (MPa)', lastBeam.allow]
+          ]
+        : [
+            ['Parameter', 'Value'],
+            ['South Building Height H (m)', lastDaylight.H],
+            ['Street Width W (m)', lastDaylight.W],
+            ['Latitude (deg N)', lastDaylight.lat],
+            ['Solar Altitude (deg)', lastDaylight.altDeg.toFixed(2)],
+            ['Shadow Length (m)', lastDaylight.shadowLen.toFixed(2)],
+            ['North Facade Shaded Height (m)', lastDaylight.shadowOnNorth.toFixed(2)],
+            ['Window Sill Height (m)', lastDaylight.sill]
+          ];
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'gridspan-' + kind + '-note.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetBeam() {
+      document.getElementById('b-mat').value = 'steel';
+      document.getElementById('b-L').value = 6;
+      document.getElementById('b-q').value = 18;
+      document.getElementById('b-P').value = 25;
+      document.getElementById('b-a').value = 0.5;
+      document.getElementById('b-h').value = 400;
+      document.getElementById('b-b').value = 220;
+      updateBeam();
+    }
+
+    function resetDaylight() {
+      document.getElementById('d-H').value = 24;
+      document.getElementById('d-W').value = 28;
+      document.getElementById('d-lat').value = 36.7;
+      document.getElementById('d-season').value = '-23.44';
+      document.getElementById('d-sill').value = 1.2;
+      updateDaylight();
+    }
+
+    updateBeam();
+  </script>
+</body>
+</html>
