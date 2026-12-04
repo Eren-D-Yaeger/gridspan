@@ -45,3 +45,8 @@ For a `6.0 m` Q355 steel beam (`220 x 400 mm`) under `q = 18 kN/m` and midspan `
 ## License
 
 MIT
+
+
+Reproducible 30-Case Structural & Daylight Benchmark (python api/eval_structural_benchmark.py)
+- 30 Euler-Bernoulli simply-supported beam configurations cross-checked against closed-form analytical equations + C++17 core (core/beam_solver.hpp, 4/4 assertions passing) + 5-latitude winter-solstice solar envelope checks.
+Known Limitations: Assumes slender Euler-Bernoulli beam theory (ignores Timoshenko shear deformation for deep beams L/h < 5) and single-span boundary conditions.

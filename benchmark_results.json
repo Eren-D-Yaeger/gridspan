@@ -1,0 +1,11 @@
+{
+  "beam_cases": 30,
+  "daylight_cases": 5,
+  "max_analytical_moment_error_knm": 0.0,
+  "l360_limit_violations_detected": 0,
+  "avg_latency_ms": 0.0768,
+  "known_limitations": [
+    "Assumes Euler-Bernoulli slender beam theory (ignores Timoshenko shear deformation for deep beams L/h < 5).",
+    "Single-span simply-supported boundary conditions only; continuous multi-span indeterminate frames require FEM in v2."
+  ]
+}
